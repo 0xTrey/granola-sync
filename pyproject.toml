@@ -1,0 +1,13 @@
+[project]
+name = "granola-sync"
+version = "0.1.0"
+description = "Sync Granola meeting notes to markdown files"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+granola-sync = "granola_sync:main"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
