@@ -7,6 +7,7 @@ dependencies = []
 
 [project.scripts]
 granola-sync = "granola_sync:main"
+granola-email-drafter = "granola_email_drafter:main"
 
 [build-system]
 requires = ["setuptools>=68.0"]

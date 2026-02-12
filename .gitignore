@@ -7,3 +7,4 @@ build/
 *.egg
 .env
 .venv/
+email_draft_config.json
