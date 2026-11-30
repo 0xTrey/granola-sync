@@ -51,9 +51,11 @@ def setup_logging(verbose: bool = False):
     log.addHandler(console)
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
+    LOG_DIR.chmod(0o700)
     file_handler = RotatingFileHandler(
         LOG_DIR / "sync.log", maxBytes=5 * 1024 * 1024, backupCount=3
     )
+    (LOG_DIR / "sync.log").chmod(0o600)
     file_handler.setFormatter(fmt)
     log.addHandler(file_handler)
 
@@ -79,12 +81,14 @@ def load_state() -> dict:
 def save_state(state: dict):
     state["last_run"] = datetime.now().astimezone().isoformat()
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    EXPORT_DIR.chmod(0o700)
     tmp = tempfile.NamedTemporaryFile(
         mode="w", dir=EXPORT_DIR, prefix=".sync-state-", suffix=".tmp", delete=False
     )
     try:
         json.dump(state, tmp, indent=2)
         tmp.close()
+        os.chmod(tmp.name, 0o600)
         os.replace(tmp.name, STATE_FILE)
     except Exception:
         tmp.close()
@@ -300,10 +304,12 @@ def parse_frontmatter(filepath) -> dict:
 
 def sync(days: int = DEFAULT_LOOKBACK_DAYS, force: bool = False, dry_run: bool = False):
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    EXPORT_DIR.chmod(0o700)
 
     # File lock
     lock_path = EXPORT_DIR / ".sync-lock"
     lock_fd = open(lock_path, "w")
+    os.fchmod(lock_fd.fileno(), 0o600)
     try:
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
@@ -383,6 +389,7 @@ def _do_sync(days: int, force: bool, dry_run: bool):
                     log.info("DRY RUN: would update %s", filename)
                 else:
                     filepath.write_text(content)
+                    filepath.chmod(0o600)
                     log.info("Updated: %s", filename)
                 updated_count += 1
             else:
@@ -391,6 +398,7 @@ def _do_sync(days: int, force: bool, dry_run: bool):
                     log.info("DRY RUN: would create %s", filename)
                 else:
                     filepath.write_text(content)
+                    filepath.chmod(0o600)
                     log.info("Created: %s", filename)
                 new_count += 1
 
@@ -437,12 +445,14 @@ def export_single(doc_id_short: str):
             sys.exit(1)
 
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    EXPORT_DIR.chmod(0o700)
     full = gr.get_meeting_full(doc_id)
     content, content_hash = render_export(full)
 
     filename = make_filename(full["date"], full["title"], doc_id)
     filepath = EXPORT_DIR / filename
     filepath.write_text(content)
+    filepath.chmod(0o600)
     log.info("Exported: %s", filepath)
 
     # Update state
