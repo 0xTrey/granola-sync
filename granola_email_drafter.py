@@ -34,6 +34,19 @@ DEFAULT_DRY_RUN_DIR = Path.home() / "Documents" / "granola-email-drafts"
 SYNC_STATE_PATH = EXPORT_DIR / ".sync-state.json"
 STATE_VERSION = 1
 
+
+def _write_private_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w") as handle:
+            fd = -1
+            handle.write(content)
+    finally:
+        if fd != -1:
+            os.close(fd)
+
 REQUIRED_SCOPES = [
     "https://www.googleapis.com/auth/gmail.compose",
 ]
@@ -398,8 +411,7 @@ def _load_google_creds(token_path: Path):
     creds = Credentials.from_authorized_user_file(str(token_path))
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
-        token_path.write_text(creds.to_json())
-        token_path.chmod(0o600)
+        _write_private_text(token_path, creds.to_json())
 
     scopes = list(creds.scopes or [])
     if not _has_compose_scope(scopes):
@@ -458,8 +470,7 @@ def run_auth(token_path: Path, credentials_path: Path):
 
     flow = InstalledAppFlow.from_client_secrets_file(str(credentials_path), REQUIRED_SCOPES)
     creds = flow.run_local_server(port=0)
-    token_path.write_text(creds.to_json())
-    token_path.chmod(0o600)
+    _write_private_text(token_path, creds.to_json())
 
     scope_count = len(creds.scopes or [])
     log.info("OAuth complete. Saved token to %s (%d scopes)", token_path, scope_count)
@@ -506,8 +517,7 @@ def _write_preview(
         body.strip(),
         "",
     ]
-    path.write_text("\n".join(lines))
-    path.chmod(0o600)
+    _write_private_text(path, "\n".join(lines))
     return path
 
 

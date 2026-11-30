@@ -15,6 +15,10 @@ def test_atomic_state_write_is_private_under_permissive_umask(tmp_path: Path):
     assert (target.parent.stat().st_mode & 0o777) == 0o700
     assert (target.stat().st_mode & 0o777) == 0o600
 
+    target.chmod(0o666)
+    drafter._write_private_text(target, "replaced")
+    assert (target.stat().st_mode & 0o777) == 0o600
+
 
 def test_dry_run_preview_is_private_under_permissive_umask(tmp_path: Path):
     previous = os.umask(0)

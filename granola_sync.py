@@ -36,6 +36,19 @@ PRUNE_DAYS = 30
 log = logging.getLogger("granola-sync")
 
 
+def _write_private_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w") as handle:
+            fd = -1
+            handle.write(content)
+    finally:
+        if fd != -1:
+            os.close(fd)
+
+
 # ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------
@@ -388,8 +401,7 @@ def _do_sync(days: int, force: bool, dry_run: bool):
                 if dry_run:
                     log.info("DRY RUN: would update %s", filename)
                 else:
-                    filepath.write_text(content)
-                    filepath.chmod(0o600)
+                    _write_private_text(filepath, content)
                     log.info("Updated: %s", filename)
                 updated_count += 1
             else:
@@ -397,8 +409,7 @@ def _do_sync(days: int, force: bool, dry_run: bool):
                 if dry_run:
                     log.info("DRY RUN: would create %s", filename)
                 else:
-                    filepath.write_text(content)
-                    filepath.chmod(0o600)
+                    _write_private_text(filepath, content)
                     log.info("Created: %s", filename)
                 new_count += 1
 
@@ -451,8 +462,7 @@ def export_single(doc_id_short: str):
 
     filename = make_filename(full["date"], full["title"], doc_id)
     filepath = EXPORT_DIR / filename
-    filepath.write_text(content)
-    filepath.chmod(0o600)
+    _write_private_text(filepath, content)
     log.info("Exported: %s", filepath)
 
     # Update state
